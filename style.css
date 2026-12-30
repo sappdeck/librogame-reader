@@ -27,3 +27,5 @@ label{display:block;margin-top:12px}
 #graph-report table{width:100%;border-collapse:collapse}
 #graph-report td{padding:6px 2px;border-bottom:1px solid #ffffff20}
 #graph-report td:last-child{text-align:right;font-weight:700}
+
+.toolbar-label{flex:1;min-height:48px;margin:0;padding:12px 14px;border-radius:14px;background:#ffffff1c;font-weight:600;text-align:center;cursor:pointer}

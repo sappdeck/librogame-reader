@@ -1,0 +1,14 @@
+{
+  "name": "Librogame Reader",
+  "short_name": "Librogame",
+  "description": "Importa il tuo librogame in ePub e leggilo o ascoltalo paragrafo per paragrafo.",
+  "lang": "it",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#160a2c",
+  "theme_color": "#160a2c",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

@@ -30,6 +30,11 @@ porta l'utente, dal proprio file, e resta sul suo dispositivo.
   Nessuna regola di un gioco specifico.
 - Dado generico.
 - Salvataggio automatico locale per libro (posizione, percorso, scheda).
+- Installabile come app (PWA): una volta installata funziona senza
+  connessione e il salvataggio resta sul dispositivo, così puoi chiudere
+  e continuare dopo, come con un segnalibro in un libro.
+- Esportazione e importazione del salvataggio in JSON, per spostarlo su
+  un altro dispositivo o conservarne una copia.
 
 ## Requisiti del file
 

@@ -212,3 +212,55 @@ $("play").onclick = () => {
 $("stop").onclick = () => speechSynthesis.cancel();
 $("add-counter").onclick = () => { addCounter(); save(); };
 $("notes").addEventListener("change", save);
+
+/* ---------- Installazione e salvataggio persistente ---------- */
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+
+let installPrompt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  installPrompt = e;
+  $("install").hidden = false;
+});
+$("install").onclick = async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  $("install").hidden = true;
+};
+
+$("export-save").onclick = () => {
+  if (!state.bookKey) return;
+  save();
+  const data = localStorage.getItem("lgr:" + state.bookKey);
+  const blob = new Blob([JSON.stringify({ app: "librogame-reader", book: state.bookKey, title: state.title, save: JSON.parse(data) }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "salvataggio-" + state.bookKey + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+$("import-save").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file || !state.bookKey) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const data = parsed.save || parsed;
+    localStorage.setItem("lgr:" + state.bookKey, JSON.stringify(data));
+    state.history = data.history || [];
+    state.bookmarks = data.bookmarks || [];
+    $("notes").value = data.notes || "";
+    $("counters").innerHTML = "";
+    (data.counters || []).forEach(c => addCounter(c.name, c.value));
+    if (data.current && state.paragraphs.has(data.current)) show(data.current, false);
+    alert("Salvataggio importato.");
+  } catch {
+    alert("File di salvataggio non valido.");
+  }
+});
