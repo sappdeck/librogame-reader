@@ -1,5 +1,7 @@
 # Librogame Reader
 
+![Librogame Reader](cover.jpg)
+
 Importa un librogame in formato ePub che possiedi e leggilo o ascoltalo
 paragrafo per paragrafo, scegliendo a schermo come proseguire.
 
