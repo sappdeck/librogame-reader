@@ -1,0 +1,29 @@
+:root{color-scheme:dark;--bg:#171126;--card:#ffffff14;--text:#fff7ec;--muted:#cbb8e0;--accent:#ff2e92;--accent2:#ff8a3d;--teal:#2ee6d6}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#160a2c,#2a0f45) fixed;color:var(--text);font:16px/1.55 system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:0 14px 48px}
+header{margin:0 -14px 18px;padding:calc(28px + env(safe-area-inset-top)) 22px 36px;background:linear-gradient(160deg,#7b2ff7,var(--accent) 58%,var(--accent2));border-radius:0 0 32px 32px}
+h1{font:700 30px/1.15 Georgia,serif;margin:4px 0}
+h2{font:700 21px Georgia,serif}
+.kicker{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+header .kicker{color:#ffffffcc}
+section,article{background:var(--card);border-radius:22px;padding:18px;margin-bottom:14px}
+button,.import-label{display:block;width:100%;min-height:48px;margin-top:10px;padding:12px 14px;border:0;border-radius:14px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;font:inherit;font-weight:700;text-align:center;cursor:pointer}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar button{flex:1;width:auto;margin:0;background:#ffffff1c;font-weight:600}
+.audio-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.audio-row button{flex:1;width:auto;margin:0}
+.audio-row label{flex:1;min-width:150px;color:var(--muted);font-size:14px}
+#para-text{font-size:18px}
+#para-text p{margin:0 0 12px}
+.choice{text-align:left}
+.choice small{display:block;font-weight:400;opacity:.85}
+.counter{display:flex;gap:8px;align-items:center;margin:8px 0}
+.counter input[type=text]{flex:1}
+.counter button{width:48px;margin:0}
+.counter .val{min-width:44px;text-align:center;font-weight:700;font-size:20px}
+input[type=text],textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid #ffffff40;background:#210c3c;color:var(--text);font:inherit}
+label{display:block;margin-top:12px}
+#graph-report table{width:100%;border-collapse:collapse}
+#graph-report td{padding:6px 2px;border-bottom:1px solid #ffffff20}
+#graph-report td:last-child{text-align:right;font-weight:700}

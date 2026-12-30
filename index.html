@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Librogame Reader</title>
+<meta name="description" content="Importa il tuo librogame in ePub e leggilo o ascoltalo paragrafo per paragrafo, scegliendo come proseguire.">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="kicker">Librogame Reader</div>
+    <h1 id="book-title">Il tuo librogame, a voce e a scelte</h1>
+    <p id="book-sub">Importa un ePub che possiedi: l'app estrae paragrafi e scelte dai collegamenti interni. Nessun libro è incluso.</p>
+  </header>
+
+  <section id="import-box">
+    <label class="import-label">
+      Importa ePub
+      <input id="file" type="file" accept=".epub,application/epub+zip" hidden>
+    </label>
+    <p id="import-msg" role="status"></p>
+    <div id="graph-report"></div>
+  </section>
+
+  <section id="reader" hidden>
+    <div class="toolbar">
+      <button id="back" type="button">← Indietro</button>
+      <button id="bookmark" type="button">Segnalibro</button>
+      <button id="goto" type="button">Vai al n.</button>
+      <button id="sheet-toggle" type="button">Scheda</button>
+      <button id="dice" type="button">Dado</button>
+    </div>
+    <article>
+      <div class="kicker" id="para-label">Paragrafo</div>
+      <div id="para-text"></div>
+      <div class="audio-row">
+        <button id="play" type="button">▶ Ascolta</button>
+        <button id="stop" type="button">■ Ferma</button>
+        <label>Velocità <input id="rate" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
+      </div>
+    </article>
+    <div id="choices"></div>
+    <p id="path" class="kicker"></p>
+  </section>
+
+  <section id="sheet" hidden>
+    <h2>Scheda personaggio</h2>
+    <p>Campi generici e rinominabili: nessuna regola di un gioco specifico.</p>
+    <div id="counters"></div>
+    <button id="add-counter" type="button">Aggiungi contatore</button>
+    <label>Inventario e note
+      <textarea id="notes" rows="6" placeholder="Oggetti, indizi, appunti…"></textarea>
+    </label>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,214 @@
+"use strict";
+/* Librogame Reader — importa un ePub di librogame posseduto dall'utente,
+   estrae paragrafi e scelte dai collegamenti interni e li presenta come
+   lettore interattivo con sintesi vocale. Nessun contenuto è incluso. */
+
+const $ = id => document.getElementById(id);
+const state = {
+  bookKey: null,
+  title: "",
+  paragraphs: new Map(), // numero -> {num, html, text, choices:[{to,label}]}
+  current: null,
+  history: [],
+  bookmarks: [],
+};
+
+function save() {
+  if (!state.bookKey) return;
+  localStorage.setItem("lgr:" + state.bookKey, JSON.stringify({
+    current: state.current, history: state.history, bookmarks: state.bookmarks,
+    notes: $("notes").value,
+    counters: [...document.querySelectorAll(".counter")].map(c => ({
+      name: c.querySelector("input").value,
+      value: Number(c.querySelector(".val").textContent),
+    })),
+  }));
+}
+function load() {
+  try { return JSON.parse(localStorage.getItem("lgr:" + state.bookKey)) || {}; }
+  catch { return {}; }
+}
+
+/* ---------- Parsing ePub ---------- */
+
+function sectionNumber(path) {
+  const m = path.match(/(\d+)\.x?html?$/i);
+  return m ? Number(m[1]) : null;
+}
+
+async function parseEpub(file) {
+  const zip = await JSZip.loadAsync(file);
+  const paths = Object.keys(zip.files).filter(p => /\.x?html?$/i.test(p));
+
+  // Titolo dal file OPF, se presente.
+  let title = file.name.replace(/\.epub$/i, "");
+  const opfPath = Object.keys(zip.files).find(p => p.endsWith(".opf"));
+  if (opfPath) {
+    const opf = await zip.files[opfPath].async("string");
+    const m = opf.match(/<dc:title[^>]*>([^<]+)<\/dc:title>/i);
+    if (m) title = m[1].trim();
+  }
+
+  const paragraphs = new Map();
+  for (const path of paths) {
+    const num = sectionNumber(path);
+    if (num === null || num === 0) continue;
+    const raw = await zip.files[path].async("string");
+    const doc = new DOMParser().parseFromString(raw, "text/html");
+    const choices = [];
+    for (const a of doc.querySelectorAll("a[href]")) {
+      const href = a.getAttribute("href");
+      const to = sectionNumber(href.split("#")[0]);
+      if (to === null || to === num) continue;
+      const label = a.textContent.trim().replace(/\s+/g, " ");
+      if (!choices.some(c => c.to === to && c.label === label)) choices.push({ to, label });
+      a.replaceWith(document.createTextNode(a.textContent));
+    }
+    const text = doc.body.textContent.trim().replace(/\n{3,}/g, "\n\n");
+    if (text.length < 2) continue;
+    paragraphs.set(num, { num, html: doc.body.innerHTML, text, choices });
+  }
+  return { title, paragraphs };
+}
+
+function validateGraph(paragraphs) {
+  const nums = [...paragraphs.keys()].sort((a, b) => a - b);
+  const start = nums.includes(1) ? 1 : nums[0];
+  const reachable = new Set([start]);
+  const stack = [start];
+  let edges = 0, broken = 0;
+  for (const p of paragraphs.values()) {
+    edges += p.choices.length;
+    for (const c of p.choices) if (!paragraphs.has(c.to)) broken++;
+  }
+  while (stack.length) {
+    const cur = paragraphs.get(stack.pop());
+    if (!cur) continue;
+    for (const c of cur.choices) {
+      if (!reachable.has(c.to)) { reachable.add(c.to); stack.push(c.to); }
+    }
+  }
+  const endings = nums.filter(n => paragraphs.get(n).choices.length === 0);
+  const unreachable = nums.filter(n => !reachable.has(n));
+  return { start, count: nums.length, edges, broken, endings, unreachable };
+}
+
+/* ---------- Lettore ---------- */
+
+function speak(text) {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "it-IT";
+  u.rate = Number($("rate").value);
+  speechSynthesis.speak(u);
+}
+
+function show(num, pushHistory = true) {
+  const p = state.paragraphs.get(num);
+  if (!p) { alert("Paragrafo " + num + " non trovato."); return; }
+  if (pushHistory && state.current !== null && state.current !== num) state.history.push(state.current);
+  state.current = num;
+  speechSynthesis.cancel();
+  $("para-label").textContent = "Paragrafo " + num;
+  $("para-text").innerHTML = p.html;
+  const box = $("choices");
+  box.innerHTML = "";
+  if (p.choices.length === 0) {
+    box.innerHTML = "<p><strong>Fine del percorso.</strong> Puoi tornare indietro o ricominciare dal paragrafo 1.</p>";
+    const b = document.createElement("button");
+    b.textContent = "Ricomincia dal paragrafo " + validateGraph(state.paragraphs).start;
+    b.onclick = () => show(validateGraph(state.paragraphs).start);
+    box.appendChild(b);
+  }
+  for (const c of p.choices) {
+    const b = document.createElement("button");
+    b.className = "choice";
+    b.innerHTML = "";
+    b.textContent = c.label || ("Vai al paragrafo " + c.to);
+    const small = document.createElement("small");
+    small.textContent = "→ paragrafo " + c.to;
+    b.appendChild(small);
+    b.onclick = () => show(c.to);
+    box.appendChild(b);
+  }
+  $("path").textContent = "Percorso: " + [...state.history, num].join(" → ");
+  save();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ---------- Scheda personaggio generica ---------- */
+
+function addCounter(name = "Valore", value = 0) {
+  const row = document.createElement("div");
+  row.className = "counter";
+  row.innerHTML = `<input type="text" value="${name.replace(/"/g, "&quot;")}" aria-label="Nome contatore">
+    <button type="button" data-d="-1">−</button><span class="val">${value}</span><button type="button" data-d="1">+</button>`;
+  row.querySelectorAll("button").forEach(b => b.onclick = () => {
+    const v = row.querySelector(".val");
+    v.textContent = Number(v.textContent) + Number(b.dataset.d);
+    save();
+  });
+  row.querySelector("input").onchange = save;
+  $("counters").appendChild(row);
+}
+
+/* ---------- Import ---------- */
+
+$("file").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  $("import-msg").textContent = "Lettura dell'ePub in corso…";
+  try {
+    const { title, paragraphs } = await parseEpub(file);
+    if (paragraphs.size === 0) throw new Error("nessun paragrafo numerato trovato");
+    state.title = title;
+    state.paragraphs = paragraphs;
+    state.bookKey = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const g = validateGraph(paragraphs);
+    $("book-title").textContent = title;
+    $("book-sub").textContent = "Paragrafi e scelte estratti dai collegamenti interni dell'ePub.";
+    $("graph-report").innerHTML = `<table>
+      <tr><td>Paragrafi</td><td>${g.count}</td></tr>
+      <tr><td>Scelte totali</td><td>${g.edges}</td></tr>
+      <tr><td>Collegamenti rotti</td><td>${g.broken}</td></tr>
+      <tr><td>Finali senza uscita</td><td>${g.endings.length}</td></tr>
+      <tr><td>Non raggiungibili dai link</td><td>${g.unreachable.length}</td></tr></table>
+      ${g.unreachable.length ? "<p>Alcuni paragrafi si raggiungono solo con regole speciali o numeri casuali: usa «Vai al n.».</p>" : ""}`;
+    $("import-msg").textContent = "Importato.";
+    $("reader").hidden = false;
+    const saved = load();
+    state.history = saved.history || [];
+    state.bookmarks = saved.bookmarks || [];
+    $("notes").value = saved.notes || "";
+    $("counters").innerHTML = "";
+    (saved.counters?.length ? saved.counters : [{ name: "Resistenza", value: 0 }, { name: "Abilità", value: 0 }])
+      .forEach(c => addCounter(c.name, c.value));
+    show(saved.current && paragraphs.has(saved.current) ? saved.current : g.start, false);
+  } catch (err) {
+    $("import-msg").textContent = "Importazione fallita: " + err.message;
+  }
+});
+
+$("back").onclick = () => {
+  const prev = state.history.pop();
+  if (prev !== undefined) show(prev, false);
+};
+$("bookmark").onclick = () => {
+  if (state.current !== null && !state.bookmarks.includes(state.current)) {
+    state.bookmarks.push(state.current); save();
+    alert("Segnalibro al paragrafo " + state.current + ". Segnalibri: " + state.bookmarks.join(", "));
+  }
+};
+$("goto").onclick = () => {
+  const n = Number(prompt("Numero del paragrafo:"));
+  if (n > 0) show(n);
+};
+$("sheet-toggle").onclick = () => { $("sheet").hidden = !$("sheet").hidden; };
+$("dice").onclick = () => alert("Dado: " + (1 + Math.floor(Math.random() * 6)) + " · 0–9: " + Math.floor(Math.random() * 10));
+$("play").onclick = () => {
+  const p = state.paragraphs.get(state.current);
+  if (p) speak(p.text);
+};
+$("stop").onclick = () => speechSynthesis.cancel();
+$("add-counter").onclick = () => { addCounter(); save(); };
+$("notes").addEventListener("change", save);
