@@ -133,7 +133,10 @@ function show(num, pushHistory = true) {
   }
   $("path").textContent = "Percorso: " + [...state.history, num].join(" → ");
   save();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  requestAnimationFrame(() => {
+    const el = $("para-label");
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 12, behavior: "instant" });
+  });
 }
 
 /* ---------- Scheda personaggio generica ---------- */
@@ -175,6 +178,9 @@ $("file").addEventListener("change", async e => {
       <tr><td>Non raggiungibili dai link</td><td>${g.unreachable.length}</td></tr></table>
       ${g.unreachable.length ? "<p>Alcuni paragrafi si raggiungono solo con regole speciali o numeri casuali: usa «Vai al n.».</p>" : ""}`;
     $("import-msg").textContent = "Importato.";
+    $("reader-title").textContent = title;
+    document.querySelector("header").hidden = true;
+    $("import-box").hidden = true;
     $("reader").hidden = false;
     const saved = load();
     state.history = saved.history || [];

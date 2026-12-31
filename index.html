@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
-<meta name="theme-color" content="#160a2c">
+<meta name="theme-color" content="#2b1d12">
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 </head>
 <body>
@@ -31,6 +31,7 @@
   </section>
 
   <section id="reader" hidden>
+    <div class="reader-head"><span id="reader-title"></span></div>
     <div class="toolbar">
       <button id="back" type="button">← Indietro</button>
       <button id="bookmark" type="button">Segnalibro</button>
@@ -49,8 +50,8 @@
         <label>Velocità <input id="rate" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
       </div>
     </article>
-    <div id="choices"></div>
     <p id="path" class="kicker"></p>
+    <nav id="choices" aria-label="Scelte"></nav>
   </section>
 
   <section id="sheet" hidden>
