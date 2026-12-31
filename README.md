@@ -23,7 +23,8 @@ porta l'utente, dal proprio file, e resta sul suo dispositivo.
 
 ## Funzioni
 
-- Lettore interattivo con tasti di scelta etichettati.
+- Lettore interattivo con tasti di scelta etichettati fissi in fondo, palette medievale da libro antico con cornici in stile amanuense, interfaccia in italiano e inglese.
+- Pagine speciali del libro (tabelle, regole) apribili dentro il lettore, con ritorno al paragrafo.
 - Sintesi vocale del paragrafo corrente, con velocità regolabile.
 - Percorso, pulsante indietro, segnalibri, salto manuale a un paragrafo
   (per i rimandi che nel libro avvengono tramite regole speciali o numeri
@@ -77,7 +78,8 @@ own file and stays on their device.
 
 ## Features
 
-- Interactive reader with labelled choice buttons fixed at the bottom.
+- Interactive reader with labelled choice buttons fixed at the bottom, medieval ancient-book palette with amanuensis-style frames, Italian and English interface.
+- Special book pages (tables, rules) open inside the reader, with a way back to the paragraph.
 - Text-to-speech for the current paragraph, adjustable speed.
 - Path history, back button, bookmarks, manual jump to a paragraph (for
   references that happen through special rules or random numbers rather
