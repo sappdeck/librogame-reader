@@ -30,6 +30,39 @@ function load() {
   catch { return {}; }
 }
 
+/* ---------- Archivio locale del libro (IndexedDB) ---------- */
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("librogame-reader", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("books");
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idbSet(key, value) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction("books", "readwrite");
+    tx.objectStore("books").put(value, key);
+    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+  });
+}
+async function idbGet(key) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const rq = db.transaction("books").objectStore("books").get(key);
+    rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+  });
+}
+async function idbDel(key) {
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction("books", "readwrite");
+    tx.objectStore("books").delete(key);
+    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+  });
+}
+
 /* ---------- Parsing ePub ---------- */
 
 function sectionNumber(path) {
@@ -206,6 +239,8 @@ $("file").addEventListener("change", async e => {
     state.paragraphs = paragraphs;
     state.pages = pages;
     state.bookKey = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    await idbSet("epub:" + state.bookKey, file);
+    localStorage.setItem("lgr:last-book", JSON.stringify({ key: state.bookKey, title }));
     const g = validateGraph(paragraphs);
     $("book-title").textContent = title;
     $("book-sub").textContent = "Paragrafi e scelte estratti dai collegamenti interni dell'ePub.";
@@ -266,6 +301,17 @@ if ("serviceWorker" in navigator) {
 if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
 
 let installPrompt = null;
+const installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+if (installed) {
+  $("install").hidden = false;
+  $("install").textContent = "✓ App installata";
+  $("install").disabled = true;
+}
+window.addEventListener("appinstalled", () => {
+  $("install").hidden = false;
+  $("install").textContent = "✓ App installata";
+  $("install").disabled = true;
+});
 window.addEventListener("beforeinstallprompt", e => {
   e.preventDefault();
   installPrompt = e;
@@ -350,3 +396,49 @@ function setLang(lang) {
 $("lang-it").onclick = () => setLang("it");
 $("lang-en").onclick = () => setLang("en");
 setLang(localStorage.getItem("lgr:lang") || (navigator.language.startsWith("it") ? "it" : "en"));
+
+$("restart").onclick = () => {
+  if (!confirm("Ricominciare da capo? Percorso e segnalibri vengono cancellati.")) return;
+  state.history = []; state.bookmarks = [];
+  show(validateGraph(state.paragraphs).start, false);
+};
+$("clear-path").onclick = () => {
+  if (!confirm("Cancellare il percorso fatto finora? Resti al paragrafo corrente.")) return;
+  state.history = [];
+  show(state.current, false);
+};
+
+/* ---------- Libro in lettura alla riapertura ---------- */
+async function offerContinue() {
+  const last = JSON.parse(localStorage.getItem("lgr:last-book") || "null");
+  if (!last) return;
+  const file = await idbGet("epub:" + last.key).catch(() => null);
+  if (!file) return;
+  const saved = JSON.parse(localStorage.getItem("lgr:" + last.key) || "{}");
+  $("continue-box").hidden = false;
+  $("continue-title").textContent = last.title;
+  $("continue-info").textContent = saved.current
+    ? "Sei al paragrafo " + saved.current + " · percorso di " + ((saved.history || []).length + 1) + " paragrafi"
+    : "Libro importato, lettura da iniziare";
+  $("continue-book").onclick = async () => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([file], last.title + ".epub", { type: "application/epub+zip" }));
+    $("file").files = dt.files;
+    $("file").dispatchEvent(new Event("change"));
+  };
+  $("delete-book").onclick = async () => {
+    if (!confirm("Eliminare il libro importato e il suo salvataggio?")) return;
+    await idbDel("epub:" + last.key);
+    localStorage.removeItem("lgr:" + last.key);
+    localStorage.removeItem("lgr:last-book");
+    $("continue-box").hidden = true;
+  };
+}
+offerContinue();
+
+$("fontsize").value = localStorage.getItem("lgr:fontsize") || 19;
+$("para-text").style.fontSize = $("fontsize").value + "px";
+$("fontsize").oninput = () => {
+  $("para-text").style.fontSize = $("fontsize").value + "px";
+  localStorage.setItem("lgr:fontsize", $("fontsize").value);
+};

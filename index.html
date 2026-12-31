@@ -50,6 +50,12 @@
     <button id="install" type="button" hidden>Installa l'app sul dispositivo</button>
     <p class="kicker">Installandola, posizione, percorso e scheda restano salvati sul dispositivo e puoi continuare dopo, anche senza connessione.</p>
     <div id="graph-report"></div>
+    <div id="continue-box" hidden>
+      <h2 id="continue-title"></h2>
+      <p id="continue-info"></p>
+      <button id="continue-book" type="button">Continua la lettura</button>
+      <button id="delete-book" type="button">Elimina libro e salvataggio</button>
+    </div>
   </section>
 
   <section id="reader" hidden>
@@ -60,6 +66,8 @@
       <button id="goto" type="button">Vai al n.</button>
       <button id="sheet-toggle" type="button">Scheda</button>
       <button id="dice" type="button">Dado</button>
+      <button id="restart" type="button">Ricomincia da capo</button>
+      <button id="clear-path" type="button">Cancella percorso</button>
       <button id="export-save" type="button">Esporta salvataggio</button>
       <label class="toolbar-label">Importa salvataggio<input id="import-save" type="file" accept=".json,application/json" hidden></label>
     </div>
@@ -69,7 +77,7 @@
       <div class="audio-row">
         <button id="play" type="button">▶ Ascolta</button>
         <button id="stop" type="button">■ Ferma</button>
-        <label>Velocità <input id="rate" type="range" min="0.7" max="1.4" step="0.05" value="1"></label>
+        <label>Velocità <input id="rate" type="range" min="0.7" max="1.4" step="0.05" value="1"></label><label>Carattere <input id="fontsize" type="range" min="16" max="26" step="1" value="19"></label>
       </div>
     </article>
     <p id="path" class="kicker"></p>
