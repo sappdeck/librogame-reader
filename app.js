@@ -8,6 +8,7 @@ const state = {
   bookKey: null,
   title: "",
   paragraphs: new Map(), // numero -> {num, html, text, choices:[{to,label}]}
+  pages: new Map(), // nome file -> {title, html} pagine speciali del libro (tabelle, regole)
   current: null,
   history: [],
   bookmarks: [],
@@ -50,9 +51,17 @@ async function parseEpub(file) {
   }
 
   const paragraphs = new Map();
+  const pages = new Map();
   for (const path of paths) {
     const num = sectionNumber(path);
-    if (num === null || num === 0) continue;
+    if (num === null || num === 0) {
+      const raw = await zip.files[path].async("string");
+      const doc = new DOMParser().parseFromString(raw, "text/html");
+      const name = decodeURIComponent(path.split("/").pop());
+      const title = (doc.querySelector("h1,h2,title")?.textContent || name).trim();
+      pages.set(name.toLowerCase(), { title, html: doc.body.innerHTML });
+      continue;
+    }
     const raw = await zip.files[path].async("string");
     const doc = new DOMParser().parseFromString(raw, "text/html");
     const choices = [];
@@ -68,7 +77,7 @@ async function parseEpub(file) {
     if (text.length < 2) continue;
     paragraphs.set(num, { num, html: doc.body.innerHTML, text, choices });
   }
-  return { title, paragraphs };
+  return { title, paragraphs, pages };
 }
 
 function validateGraph(paragraphs) {
@@ -111,6 +120,19 @@ function show(num, pushHistory = true) {
   speechSynthesis.cancel();
   $("para-label").textContent = "Paragrafo " + num;
   $("para-text").innerHTML = p.html;
+  $("para-text").querySelectorAll("a[href]").forEach(a => {
+    const href = a.getAttribute("href");
+    a.removeAttribute("href");
+    a.style.cursor = "pointer";
+    a.style.textDecoration = "underline";
+    a.onclick = () => {
+      const to = sectionNumber(href.split("#")[0]);
+      if (to !== null && state.paragraphs.has(to)) { show(to); return; }
+      const name = decodeURIComponent(href.split("#")[0].split("/").pop()).toLowerCase();
+      const page = state.pages.get(name);
+      if (page) showPage(page, num);
+    };
+  });
   const box = $("choices");
   box.innerHTML = "";
   if (p.choices.length === 0) {
@@ -133,6 +155,22 @@ function show(num, pushHistory = true) {
   }
   $("path").textContent = "Percorso: " + [...state.history, num].join(" → ");
   save();
+  requestAnimationFrame(() => {
+    const el = $("para-label");
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 12, behavior: "instant" });
+  });
+}
+
+function showPage(page, backTo) {
+  speechSynthesis.cancel();
+  $("para-label").textContent = page.title;
+  $("para-text").innerHTML = page.html;
+  const box = $("choices");
+  box.innerHTML = "";
+  const b = document.createElement("button");
+  b.textContent = "← Torna al paragrafo " + backTo;
+  b.onclick = () => show(backTo, false);
+  box.appendChild(b);
   requestAnimationFrame(() => {
     const el = $("para-label");
     window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 12, behavior: "instant" });
@@ -162,10 +200,11 @@ $("file").addEventListener("change", async e => {
   if (!file) return;
   $("import-msg").textContent = "Lettura dell'ePub in corso…";
   try {
-    const { title, paragraphs } = await parseEpub(file);
+    const { title, paragraphs, pages } = await parseEpub(file);
     if (paragraphs.size === 0) throw new Error("nessun paragrafo numerato trovato");
     state.title = title;
     state.paragraphs = paragraphs;
+    state.pages = pages;
     state.bookKey = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     const g = validateGraph(paragraphs);
     $("book-title").textContent = title;
