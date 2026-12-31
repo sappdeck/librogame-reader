@@ -44,3 +44,6 @@ label{display:block;margin-top:12px}
 #graph-report td{padding:6px 2px;border-bottom:1px solid #b8860b55}
 #graph-report td:last-child{text-align:right;font-weight:700}
 #path{color:var(--muted)}
+
+.lang-row{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.lang-row button{width:auto;margin:0;padding:8px 18px;font-size:13px}

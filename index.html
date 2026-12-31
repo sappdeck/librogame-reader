@@ -4,7 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Librogame Reader</title>
-<meta name="description" content="Importa il tuo librogame in ePub e leggilo o ascoltalo paragrafo per paragrafo, scegliendo come proseguire.">
+<meta name="description" content="Librogame Reader: importa il tuo librogame in ePub e leggilo o ascoltalo paragrafo per paragrafo, scegliendo come proseguire. Import your gamebook ePub and read or listen paragraph by paragraph, choosing how to continue.">
+<meta name="keywords" content="librogame, gamebook, epub, audiolibro, audiobook, interactive fiction, lettura interattiva, scelte, paragrafi">
+<meta name="author" content="Daniele Milone">
+<link rel="canonical" href="https://sappdeck.github.io/librogame-reader/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Librogame Reader — il tuo librogame, a voce e a scelte">
+<meta property="og:description" content="Importa un librogame in ePub che possiedi e leggilo o ascoltalo paragrafo per paragrafo. Import a gamebook ePub you own and read or listen paragraph by paragraph.">
+<meta property="og:url" content="https://sappdeck.github.io/librogame-reader/">
+<meta property="og:image" content="https://sappdeck.github.io/librogame-reader/cover.jpg">
+<meta property="og:locale" content="it_IT">
+<meta property="og:locale:alternate" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Librogame Reader">
+<meta name="twitter:description" content="Gamebook ePub reader with choices, text-to-speech, character sheet and save-and-continue. Lettore di librogame ePub con scelte, sintesi vocale, scheda personaggio e salvataggio.">
+<meta name="twitter:image" content="https://sappdeck.github.io/librogame-reader/cover.jpg">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Librogame Reader",
+"url":"https://sappdeck.github.io/librogame-reader/","applicationCategory":"BookApplication",
+"operatingSystem":"Web","inLanguage":["it","en"],
+"description":"Import a gamebook ePub you own and read or listen paragraph by paragraph, choosing how to continue. Importa un librogame in ePub che possiedi e leggilo o ascoltalo paragrafo per paragrafo, scegliendo come proseguire.",
+"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},
+"author":{"@type":"Person","name":"Daniele Milone"}}
+</script>
 <link rel="stylesheet" href="style.css">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
@@ -14,7 +36,7 @@
 <body>
 <main>
   <header>
-    <div class="kicker">Librogame Reader</div>
+    <div class="kicker">Librogame Reader</div><div class="lang-row"><button id="lang-it" type="button">Italiano</button><button id="lang-en" type="button">English</button></div>
     <h1 id="book-title">Il tuo librogame, a voce e a scelte</h1>
     <p id="book-sub">Importa un ePub che possiedi: l'app estrae paragrafi e scelte dai collegamenti interni. Nessun libro è incluso.</p>
   </header>

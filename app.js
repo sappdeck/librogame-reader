@@ -270,3 +270,44 @@ $("import-save").addEventListener("change", async e => {
     alert("File di salvataggio non valido.");
   }
 });
+
+/* ---------- Lingua interfaccia IT/EN ---------- */
+const STR = {
+  it: { title: "Il tuo librogame, a voce e a scelte",
+    sub: "Importa un ePub che possiedi: l'app estrae paragrafi e scelte dai collegamenti interni. Nessun libro è incluso.",
+    import: "Importa ePub", install: "Installa l'app sul dispositivo",
+    installNote: "Installandola, posizione, percorso e scheda restano salvati sul dispositivo e puoi continuare dopo, anche senza connessione.",
+    back: "← Indietro", bookmark: "Segnalibro", goto: "Vai al n.", sheet: "Scheda", dice: "Dado",
+    exportSave: "Esporta salvataggio", importSave: "Importa salvataggio",
+    play: "▶ Ascolta", stop: "■ Ferma", rate: "Velocità" },
+  en: { title: "Your gamebook, by voice and by choice",
+    sub: "Import an ePub you own: the app extracts paragraphs and choices from its internal links. No book is included.",
+    import: "Import ePub", install: "Install the app on your device",
+    installNote: "Once installed, your position, path and character sheet stay saved on the device and you can continue later, even offline.",
+    back: "← Back", bookmark: "Bookmark", goto: "Go to no.", sheet: "Sheet", dice: "Dice",
+    exportSave: "Export save", importSave: "Import save",
+    play: "▶ Listen", stop: "■ Stop", rate: "Speed" },
+};
+function setLang(lang) {
+  localStorage.setItem("lgr:lang", lang);
+  document.documentElement.lang = lang;
+  const t = STR[lang];
+  $("book-title").textContent = t.title;
+  $("book-sub").textContent = t.sub;
+  document.querySelector(".import-label").firstChild.textContent = t.import + "\n      ";
+  $("install").textContent = t.install;
+  document.querySelector("#import-box .kicker").textContent = t.installNote;
+  $("back").textContent = t.back;
+  $("bookmark").textContent = t.bookmark;
+  $("goto").textContent = t.goto;
+  $("sheet-toggle").textContent = t.sheet;
+  $("dice").textContent = t.dice;
+  $("export-save").textContent = t.exportSave;
+  document.querySelector(".toolbar-label").firstChild.textContent = t.importSave;
+  $("play").textContent = t.play;
+  $("stop").textContent = t.stop;
+  document.querySelector(".audio-row label").firstChild.textContent = t.rate + " ";
+}
+$("lang-it").onclick = () => setLang("it");
+$("lang-en").onclick = () => setLang("en");
+setLang(localStorage.getItem("lgr:lang") || (navigator.language.startsWith("it") ? "it" : "en"));
