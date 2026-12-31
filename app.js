@@ -241,6 +241,9 @@ $("file").addEventListener("change", async e => {
     state.bookKey = title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     await idbSet("epub:" + state.bookKey, file);
     localStorage.setItem("lgr:last-book", JSON.stringify({ key: state.bookKey, title }));
+    const lib = JSON.parse(localStorage.getItem("lgr:library") || "[]").filter((b) => b.key !== state.bookKey);
+    lib.unshift({ key: state.bookKey, title });
+    localStorage.setItem("lgr:library", JSON.stringify(lib));
     const g = validateGraph(paragraphs);
     $("book-title").textContent = title;
     $("book-sub").textContent = "Paragrafi e scelte estratti dai collegamenti interni dell'ePub.";
@@ -408,33 +411,112 @@ $("clear-path").onclick = () => {
   show(state.current, false);
 };
 
-/* ---------- Libro in lettura alla riapertura ---------- */
-async function offerContinue() {
-  const last = JSON.parse(localStorage.getItem("lgr:last-book") || "null");
-  if (!last) return;
-  const file = await idbGet("epub:" + last.key).catch(() => null);
+/* ---------- Libreria ---------- */
+async function openStoredBook(entry) {
+  const file = await idbGet("epub:" + entry.key);
   if (!file) return;
-  const saved = JSON.parse(localStorage.getItem("lgr:" + last.key) || "{}");
-  $("continue-box").hidden = false;
-  $("continue-title").textContent = last.title;
-  $("continue-info").textContent = saved.current
-    ? "Sei al paragrafo " + saved.current + " · percorso di " + ((saved.history || []).length + 1) + " paragrafi"
-    : "Libro importato, lettura da iniziare";
-  $("continue-book").onclick = async () => {
-    const dt = new DataTransfer();
-    dt.items.add(new File([file], last.title + ".epub", { type: "application/epub+zip" }));
-    $("file").files = dt.files;
-    $("file").dispatchEvent(new Event("change"));
-  };
-  $("delete-book").onclick = async () => {
-    if (!confirm("Eliminare il libro importato e il suo salvataggio?")) return;
-    await idbDel("epub:" + last.key);
-    localStorage.removeItem("lgr:" + last.key);
-    localStorage.removeItem("lgr:last-book");
-    $("continue-box").hidden = true;
-  };
+  const dt = new DataTransfer();
+  dt.items.add(new File([file], entry.title + ".epub", { type: "application/epub+zip" }));
+  $("file").files = dt.files;
+  $("file").dispatchEvent(new Event("change"));
 }
-offerContinue();
+async function renderLibrary() {
+  const lib = JSON.parse(localStorage.getItem("lgr:library") || "[]");
+  const last = JSON.parse(localStorage.getItem("lgr:last-book") || "null");
+  if (!lib.length && last) lib.push(last);
+  const rows = [];
+  for (const entry of lib) {
+    const file = await idbGet("epub:" + entry.key).catch(() => null);
+    if (!file) continue;
+    const saved = JSON.parse(localStorage.getItem("lgr:" + entry.key) || "{}");
+    rows.push({ entry, saved });
+  }
+  $("library-box").hidden = !rows.length;
+  $("library").innerHTML = "";
+  for (const { entry, saved } of rows) {
+    const div = document.createElement("div");
+    div.className = "library-book";
+    const info = saved.current
+      ? "Paragrafo " + saved.current + " · percorso di " + ((saved.history || []).length + 1) + " paragrafi"
+      : "Lettura da iniziare";
+    div.innerHTML = "<strong></strong><br><small></small> ";
+    div.querySelector("strong").textContent = entry.title;
+    div.querySelector("small").textContent = info;
+    const open = document.createElement("button");
+    open.textContent = saved.current ? "Continua" : "Inizia";
+    open.onclick = () => openStoredBook(entry);
+    const del = document.createElement("button");
+    del.textContent = "Elimina";
+    del.onclick = async () => {
+      if (!confirm("Eliminare «" + entry.title + "» e il suo salvataggio?")) return;
+      await idbDel("epub:" + entry.key);
+      localStorage.removeItem("lgr:" + entry.key);
+      const lib2 = JSON.parse(localStorage.getItem("lgr:library") || "[]").filter((b) => b.key !== entry.key);
+      localStorage.setItem("lgr:library", JSON.stringify(lib2));
+      renderLibrary();
+    };
+    div.append(open, del);
+    $("library").appendChild(div);
+  }
+}
+renderLibrary();
+
+/* ---------- Import da catalogo OPDS ---------- */
+$("opds-url").value = localStorage.getItem("lgr:opds-url") || "";
+$("opds-load").onclick = async () => {
+  const url = $("opds-url").value.trim();
+  if (!url) return;
+  localStorage.setItem("lgr:opds-url", url);
+  const headers = {};
+  if ($("opds-user").value) headers.Authorization = "Basic " + btoa($("opds-user").value + ":" + $("opds-pass").value);
+  $("opds-list").textContent = "Carico il catalogo…";
+  try {
+    const res = await fetch(url, { headers });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const xml = new DOMParser().parseFromString(await res.text(), "application/xml");
+    const entries = [...xml.querySelectorAll("entry")];
+    $("opds-list").innerHTML = "";
+    let found = 0;
+    for (const e of entries) {
+      const title = e.querySelector("title")?.textContent || "Senza titolo";
+      const link = [...e.querySelectorAll("link")].find((l) =>
+        (l.getAttribute("type") || "").includes("epub") || (l.getAttribute("href") || "").endsWith(".epub"));
+      const nav = [...e.querySelectorAll("link")].find((l) =>
+        (l.getAttribute("type") || "").includes("atom+xml"));
+      const div = document.createElement("div");
+      div.className = "library-book";
+      div.innerHTML = "<strong></strong> ";
+      div.querySelector("strong").textContent = title;
+      if (link) {
+        found++;
+        const b = document.createElement("button");
+        b.textContent = "Importa";
+        b.onclick = async () => {
+          b.disabled = true; b.textContent = "Scarico…";
+          try {
+            const r = await fetch(new URL(link.getAttribute("href"), url), { headers });
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            const blob = await r.blob();
+            const dt = new DataTransfer();
+            dt.items.add(new File([blob], title + ".epub", { type: "application/epub+zip" }));
+            $("file").files = dt.files;
+            $("file").dispatchEvent(new Event("change"));
+          } catch (err) { b.textContent = "Errore: " + err.message; b.disabled = false; }
+        };
+        div.appendChild(b);
+      } else if (nav) {
+        const b = document.createElement("button");
+        b.textContent = "Apri sezione";
+        b.onclick = () => { $("opds-url").value = new URL(nav.getAttribute("href"), url).href; $("opds-load").click(); };
+        div.appendChild(b);
+      }
+      $("opds-list").appendChild(div);
+    }
+    if (!entries.length) $("opds-list").textContent = "Catalogo vuoto o formato non riconosciuto.";
+  } catch (err) {
+    $("opds-list").textContent = "Catalogo non raggiungibile da qui (" + err.message + "). Se è il BookOrbit di casa su rete privata, serve la versione domestica dell'app sulla stessa rete.";
+  }
+};
 
 $("fontsize").value = localStorage.getItem("lgr:fontsize") || 19;
 $("para-text").style.fontSize = $("fontsize").value + "px";

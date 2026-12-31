@@ -50,12 +50,19 @@
     <button id="install" type="button" hidden>Installa l'app sul dispositivo</button>
     <p class="kicker">Installandola, posizione, percorso e scheda restano salvati sul dispositivo e puoi continuare dopo, anche senza connessione.</p>
     <div id="graph-report"></div>
-    <div id="continue-box" hidden>
-      <h2 id="continue-title"></h2>
-      <p id="continue-info"></p>
-      <button id="continue-book" type="button">Continua la lettura</button>
-      <button id="delete-book" type="button">Elimina libro e salvataggio</button>
+    <div id="library-box" hidden>
+      <h2>La tua libreria</h2>
+      <div id="library"></div>
     </div>
+    <details id="opds-box">
+      <summary>Importa da catalogo OPDS (es. BookOrbit)</summary>
+      <p>Funziona se il catalogo è raggiungibile da questo dispositivo e consente l'accesso dal browser (CORS). Per un server di casa su rete privata conviene la versione domestica dell'app.</p>
+      <label>Indirizzo catalogo OPDS <input id="opds-url" type="url" placeholder="https://…/opds"></label>
+      <label>Utente <input id="opds-user" type="text" autocomplete="username"></label>
+      <label>Password <input id="opds-pass" type="password" autocomplete="current-password"></label>
+      <button id="opds-load" type="button">Apri catalogo</button>
+      <div id="opds-list"></div>
+    </details>
   </section>
 
   <section id="reader" hidden>
